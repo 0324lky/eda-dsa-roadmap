@@ -536,7 +536,7 @@ const nn = id => String(ORDER.indexOf(id) + 1).padStart(2, '0');
 const PROB_BY_NO = {};
 ORDER.forEach(id => (MODS[id].probs || []).forEach(p => { PROB_BY_NO[String(p[0])] = { id, p }; }));
 
-let DONE = {}, STAT = {}, TOTAL = {}, CUR = null, NEXT = null, SYNCED = '', FIRST = true;
+let DONE = {}, STAT = {}, TOTAL = {}, CUR = null, NEXT = null, SYNCED = '', SYNCED_AT = 0, FIRST = true;
 
 function computeStats() {
   const all = [];
@@ -720,7 +720,7 @@ async function loadSynced() {
     const r = await fetch('https://api.github.com/repos/' + REPO + '/actions/workflows/pages.yml/runs?per_page=1&status=completed', { cache: 'no-store' });
     if (!r.ok) return;
     const j = await r.json(), run = j.workflow_runs && j.workflow_runs[0];
-    if (run) SYNCED = cst(run.updated_at);
+    if (run) { SYNCED = cst(run.updated_at); SYNCED_AT = Date.parse(run.updated_at); }
   } catch (e) { }
 }
 async function refresh() {
@@ -734,6 +734,7 @@ async function refresh() {
   const added = Object.keys(DONE).filter(k => PROB_BY_NO[k] && !before.has(k));
   if (!fresh) toast('暂时读不到进度');
   else if (added.length) toast('新完成：' + added.map(k => k + ' ' + PROB_BY_NO[k].p[1]).join('、'));
+  else if (SYNCED_AT && Date.now() - SYNCED_AT > 15 * 60 * 1000) toast('上次同步是 ' + SYNCED + '，自动同步还没跑到，新做的题稍后才会出现');
   else toast('已是最新' + (SYNCED ? '（' + SYNCED + ' 同步）' : ''));
 }
 

@@ -38,7 +38,7 @@ jobs:
             git commit -m "同步力扣进度"
             git push
             echo "publish=true" >> "$GITHUB_OUTPUT"
-          elif [ "${{ github.event_name }}" != "schedule" ]; then
+          elif [ "${{ github.event_name }}" = "push" ]; then
             echo "publish=true" >> "$GITHUB_OUTPUT"
           else
             echo "publish=false" >> "$GITHUB_OUTPUT"
