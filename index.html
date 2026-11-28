@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EDA 数据结构与算法路线图</title>
+<meta name="description" content="面向 EDA（芯片设计自动化）的数据结构与算法学习路线：每一站写明要点、在 EDA 里的用途，并附力扣题目。">
+<style>
+:root{
+  --bg:#f5f6f8; --card:#fff; --ink:#1f2937; --sub:#4b5563; --mute:#6b7280; --faint:#9ca3af;
+  --line:#e5e7eb; --line2:#eef0f3; --panel:#f8fafc; --panel-line:#e8ecf1;
+  --green:#22c55e; --green-d:#16a34a; --amber:#f59e0b; --blue:#3b82f6; --blue-d:#2563eb;
+  --edge:#c2c9d4;
+  --shadow:0 1px 2px rgba(16,24,40,.05),0 1px 3px rgba(16,24,40,.06);
+  --shadow-h:0 12px 26px -10px rgba(16,24,40,.22),0 2px 6px rgba(16,24,40,.06);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 "PingFang SC","Microsoft YaHei","Noto Sans SC","Hiragino Sans GB",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.page{max-width:1180px;margin:0 auto;padding:40px 24px 80px}
+
+/* 顶部 */
+.hero{display:flex;gap:36px;align-items:center;justify-content:space-between;margin-bottom:26px}
+.hero h1{font-size:30px;line-height:1.25;margin:0 0 12px;letter-spacing:.5px}
+.hero p{margin:0;color:var(--sub);max-width:640px}
+.hero p+p{margin-top:6px}
+.stats{flex:none;display:flex;align-items:center;gap:20px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 24px 16px 18px;box-shadow:var(--shadow)}
+.ring{width:88px;height:88px;position:relative;flex:none}
+.ring svg{transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:8}
+.ring .trk{stroke:var(--line2)}
+.ring .val{stroke:var(--green);stroke-linecap:round;transition:stroke-dashoffset 1.2s cubic-bezier(.2,.8,.2,1)}
+.ring .num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15}
+.ring .num b{font-size:21px}
+.ring .num span{font-size:11.5px;color:var(--mute)}
+.stats dl{margin:0;display:grid;grid-template-columns:auto auto;gap:3px 14px;font-size:14px}
+.stats dt{color:var(--mute)}
+.stats dd{margin:0;font-weight:600}
+.stats .next{grid-column:1/3;margin-top:6px;font-size:13.5px;color:var(--sub)}
+.stats .next a{color:var(--blue-d);text-decoration:none}
+.stats .next a:hover{text-decoration:underline}
+
+/* 路线图 */
+.board{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
+.board-head{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:13px 22px;border-bottom:1px solid var(--line2);font-size:13px;color:var(--mute)}
+.board-head b{color:var(--ink);font-size:14.5px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.lg-line{display:inline-block;width:22px;border-top:2px solid var(--edge)}
+.lg-line.dash{border-top-style:dashed}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#d6dae1;flex:none}
+.dot.on{background:var(--amber)}
+.dot.ok{background:var(--green)}
+.canvas{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));column-gap:28px;row-gap:46px;padding:42px 32px 46px;
+  background-image:radial-gradient(#e3e7ed 1px,transparent 1px);background-size:18px 18px}
+svg.edges{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.edge{fill:none;stroke:var(--edge);stroke-width:1.6;transition:stroke .2s,opacity .25s,stroke-width .2s}
+.edge.dash{stroke-dasharray:5 5}
+.edge.draw{stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:draw .9s ease forwards;animation-delay:var(--d)}
+.edge.dash.draw{stroke-dasharray:5 5;stroke-dashoffset:0;opacity:0;animation:appear .7s ease forwards;animation-delay:var(--d)}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes appear{to{opacity:1}}
+.edges.dim .edge:not(.hl){opacity:.28}
+.edge.hl{stroke:var(--blue);stroke-width:2.2;stroke-dasharray:7 6;animation:march .9s linear infinite}
+@keyframes march{to{stroke-dashoffset:-26}}
+
+.node{position:relative;z-index:1;justify-self:center;align-self:start;min-width:136px;max-width:240px;padding:11px 16px 10px;text-align:center;
+  background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);cursor:pointer;
+  opacity:0;transform:translateY(10px);animation:rise .55s ease forwards;animation-delay:var(--d,0s);
+  transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+@keyframes rise{to{opacity:1;transform:none}}
+.node:hover,.node:focus-visible{transform:translateY(-3px);box-shadow:var(--shadow-h);border-color:#bcd2fb;outline:none}
+.node .t{display:block;font-weight:600;font-size:15px;white-space:nowrap}
+.node .m{display:block;font-size:12px;color:var(--mute);margin-top:1px}
+.node .bar{display:block;height:4px;background:var(--line2);border-radius:3px;margin-top:8px;overflow:hidden}
+.node .bar i{display:block;height:100%;width:0;background:var(--green);border-radius:3px;transition:width 1s cubic-bezier(.2,.8,.2,1)}
+.node>.dot{position:absolute;top:-5px;right:-5px;width:13px;height:13px;border:2.5px solid var(--card);box-shadow:0 0 0 1px var(--line2)}
+.node.root{min-width:240px;padding:14px 28px 12px}
+.node.root .t{font-size:17px}
+.node.cur::after{content:"";position:absolute;inset:-7px;border-radius:17px;border:2px solid rgba(245,158,11,.6);animation:pulse 2.2s ease-out infinite;pointer-events:none}
+@keyframes pulse{0%{opacity:.95;transform:scale(.97)}70%{opacity:0;transform:scale(1.07)}100%{opacity:0}}
+
+.panel{position:relative;z-index:1;align-self:start;background:rgba(248,250,252,.94);border:1px solid var(--panel-line);border-radius:16px;padding:11px 14px 18px;
+  opacity:0;animation:appear .6s ease forwards;animation-delay:var(--d,0s)}
+.panel h3{margin:0 0 12px;font-size:13px;font-weight:600;color:#64748b;letter-spacing:.3px}
+.panel .items{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
+.panel.col .items{flex-direction:column;align-items:center}
+.panel .node{align-self:center}
+.panel.gg .items{flex-direction:column;align-items:center;gap:42px}
+.panel.gg .r2{display:flex;gap:18px;flex-wrap:wrap;justify-content:center}
+
+/* 题目 */
+.probs{display:flex;flex-direction:column;gap:8px}
+.prob{display:grid;grid-template-columns:20px minmax(0,1fr) auto;column-gap:12px;row-gap:1px;align-items:start;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;text-decoration:none;
+  transition:border-color .15s,background .15s,transform .15s}
+.prob:hover{border-color:#bcd2fb;background:#fafcff;transform:translateX(2px)}
+.prob[hidden],.grp[hidden]{display:none!important}
+.prob .st{width:18px;height:18px;border-radius:50%;border:2px solid #d4d8df;margin-top:3px}
+.prob.done .st{border-color:var(--green);background:var(--green) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.6 8.4l2.9 2.9 5.9-6.6' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/12px no-repeat}
+.prob .nm{font-weight:600;min-width:0}
+.prob .nm .no{color:var(--mute);font-weight:500;margin-right:6px;font-variant-numeric:tabular-nums}
+.prob .core{display:inline-block;margin-left:8px;font-size:11.5px;font-weight:500;color:var(--blue-d);border:1px solid #c9dafb;border-radius:6px;padding:0 5px;line-height:17px;vertical-align:1px}
+.prob .df{font-size:13px;font-weight:600;white-space:nowrap}
+.prob .go{display:inline-block;margin-left:6px;color:var(--faint);transition:transform .15s,color .15s}
+.prob:hover .go{transform:translate(2px,-2px);color:var(--blue-d)}
+.prob .note{grid-column:2/4;font-size:13px;color:var(--mute)}
+.prob .when{color:var(--green-d);font-weight:500}
+.d1{color:#16a34a}.d2{color:#d97706}.d3{color:#dc2626}
+code{font-family:Consolas,"SF Mono",Menlo,monospace;font-size:.88em;background:#f1f4f8;padding:1px 5px;border-radius:4px}
+
+/* 全部题目 */
+.listcard{margin-top:28px;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:22px 26px 26px}
+.lh{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.lh h2{margin:0;font-size:20px}
+.seg{display:inline-flex;background:#f1f3f6;border-radius:10px;padding:3px}
+.seg button{border:0;background:transparent;font:inherit;font-size:13.5px;padding:4px 13px;border-radius:8px;color:var(--sub);cursor:pointer;transition:background .15s,color .15s}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(16,24,40,.1)}
+.grp{margin-top:20px}
+.grp-h{display:inline-flex;align-items:center;gap:9px;font-weight:600;cursor:pointer}
+.grp-h:hover{color:var(--blue-d)}
+.grp-h .s{font-weight:400;color:var(--mute);font-size:13px}
+.rows{margin-top:9px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+
+/* 侧边抽屉 */
+.backdrop{position:fixed;inset:0;background:rgba(15,23,42,.28);opacity:0;pointer-events:none;transition:opacity .28s;z-index:40}
+.backdrop.show{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;height:100%;width:min(580px,100%);background:#fff;z-index:50;display:flex;flex-direction:column;
+  box-shadow:-20px 0 44px -14px rgba(15,23,42,.3);transform:translateX(104%);transition:transform .34s cubic-bezier(.2,.8,.2,1)}
+.drawer.show{transform:none}
+.dh{position:relative;padding:22px 64px 16px 26px;border-bottom:1px solid var(--line2)}
+.dh .kicker{font-size:13px;color:var(--mute)}
+.dh h2{margin:2px 0 8px;font-size:23px;line-height:1.35}
+.dh .prog{display:flex;align-items:center;gap:10px;font-size:13.5px;color:var(--sub)}
+.dh .prog .bar{width:180px;height:6px;background:var(--line2);border-radius:4px;overflow:hidden}
+.dh .prog .bar i{display:block;height:100%;width:0;background:var(--green);transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.close{position:absolute;top:18px;right:18px;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:20px;line-height:1;color:var(--mute);transition:background .15s,color .15s}
+.close:hover{background:#f3f4f6;color:var(--ink)}
+.db{flex:1;overflow:auto;padding:6px 26px 26px}
+.db h4{font-size:14.5px;margin:20px 0 8px}
+.db ul{margin:0;padding-left:19px;color:var(--sub)}
+.db li{margin:5px 0}
+.eda{background:#f5f9ff;border:1px solid #e1ebfc;border-radius:12px;padding:10px 16px 10px 14px}
+.eda ul{color:#334155}
+.reads a{color:var(--blue-d)}
+.dnav{display:flex;justify-content:space-between;gap:10px;padding:13px 26px;border-top:1px solid var(--line2)}
+.dnav button{font:inherit;font-size:14px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:6px 14px;color:var(--sub);cursor:pointer;max-width:48%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:border-color .15s,color .15s}
+.dnav button:hover:not(:disabled){border-color:#bcd2fb;color:var(--blue-d)}
+.dnav button:disabled{opacity:.35;cursor:default}
+body.lock{overflow:hidden}
+
+@media (max-width:880px){
+  .page{padding:28px 16px 64px}
+  .hero{flex-direction:column;align-items:stretch;gap:18px}
+  .hero h1{font-size:25px}
+  .canvas{display:flex;flex-direction:column;align-items:stretch;gap:22px;padding:26px 14px 30px}
+  svg.edges{display:none}
+  .canvas>.node{align-self:center}
+  .canvas>.panel{align-self:stretch}
+  .canvas>*+*::before{content:"";position:absolute;left:50%;top:-23px;height:22px;border-left:2px solid var(--edge)}
+  .panel.gg .items{gap:14px}
+  .rows{grid-template-columns:1fr}
+  .listcard{padding:18px 16px 20px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+  .node,.panel{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="hero">
+    <div>
+      <h1>EDA 数据结构与算法路线图</h1>
+      <p>给有一点编程基础、想做 EDA（芯片设计自动化）的人：沿着这张图，把 EDA 里常用的数据结构和算法补起来。</p>
+      <p>点任意一站，看要点、它在 EDA 里用在哪，以及对应的力扣题，点题目直接跳到力扣中文站。建议用 C++ 写，先做标了“核心”的题。</p>
+    </div>
+    <div class="stats" id="stats"></div>
+  </header>
+
+  <section class="board">
+    <div class="board-head">
+      <b>学习路线</b>
+      <div class="legend">
+        <span><i class="lg-line"></i>建议先学</span>
+        <span><i class="lg-line dash"></i>会用到</span>
+        <span><i class="dot"></i>未开始</span>
+        <span><i class="dot on"></i>进行中</span>
+        <span><i class="dot ok"></i>核心题已完成</span>
+      </div>
+    </div>
+    <div class="canvas" id="canvas"><svg class="edges" id="edges" aria-hidden="true"></svg></div>
+  </section>
+
+  <section class="listcard">
+    <div class="lh">
+      <h2>全部题目</h2>
+      <div class="seg" id="seg">
+        <button data-f="all" class="on">全部</button>
+        <button data-f="core">核心</button>
+        <button data-f="todo">未完成</button>
+        <button data-f="done">已完成</button>
+      </div>
+    </div>
+    <div id="list"></div>
+  </section>
+</div>
+
+<div class="backdrop" id="backdrop"></div>
+<aside class="drawer" id="drawer" aria-hidden="true">
+  <div class="dh" id="dh"></div>
+  <div class="db" id="db"></div>
+  <div class="dnav" id="dnav"></div>
+</aside>
+
+<script>
+// 页面上显示的“我的进度”来自 progress.json（每 3 小时自动从力扣同步）；读不到时用下面这份
+const FALLBACK = { done: { '1': '2026-10-22', '206': '2026-11-28' } };
+const DIFF = ['', '简单', '中等', '困难'];
+
+// 题目格式：[题号, 题名, 力扣链接名, 难度(1简单 2中等 3困难), 是否核心, 说明]
+const MODS = {
+  root: { short: 'EDA 数据结构与算法', title: '怎么用这张图' },
+  cpp: { short: 'C++ 基本功', title: 'C++ 基本功',
+    points: [
+      '指针存的是地址：`ListNode* p` 用 `p->val`，对象 `ListNode a` 用 `a.val`；`p->val` 就是 `(*p).val`。',
+      '`new` 在堆上建对象并返回地址，接它的变量要带 `*`。局部变量在栈上，出了花括号就销毁，不能把它的地址带到外面用。',
+      '花括号里声明的变量只在括号里有效；用 `->` 之前先确认指针不是 `nullptr`。',
+      '把 STL 用熟：`vector`、`unordered_map`、`priority_queue`、`queue`、`stack`，以及 `sort` 加自定义比较函数。',
+      '会估复杂度：一百万个元素时，O(n²) 要跑十几分钟，O(n log n) 不到一秒。'
+    ],
+    eda: [
+      '主流 EDA 工具和开源框架（如 OpenROAD）基本用 C++ 写；DREAMPlace 这类 GPU 加速的工具，核心算子用 C++ 和 CUDA 写。',
+      '网表动辄上百万到上亿个单元，算法的复杂度和数据在内存里怎么摆，直接决定工具跑几分钟还是几天。'
+    ], probs: [] },
+  array: { short: '数组 · 二分 · 排序', title: '数组、二分与排序',
+    points: [
+      '数组在内存里连续存放：按下标访问 O(1)，在中间插入或删除 O(n)。',
+      '有序数组上二分查找 O(log n)；最常用的变体是“找第一个不小于 x 的位置”，即 `lower_bound`。',
+      '排序 O(n log n)：快速排序和归并排序至少自己写一遍。',
+      '两个有序数组用双指针合并，O(n)。'
+    ],
+    eda: [
+      '大规模网表常压成几个一维数组（CSR 格式）来存连接关系，比用指针串起来的结构快得多，也方便搬到 GPU 上。',
+      '标准单元库里的延迟是二维查找表：先找到输入转换时间和负载电容各落在哪个区间，再做插值。',
+      '合法化、扫描线这类算法，第一步通常是按坐标排序。'
+    ],
+    probs: [
+      [704, '二分查找', 'binary-search', 1, true, '二分的标准写法，注意边界'],
+      [35, '搜索插入位置', 'search-insert-position', 1, false, '找值落在哪个区间，查表插值前的那一步'],
+      [88, '合并两个有序数组', 'merge-sorted-array', 1, false, '双指针归并'],
+      [912, '排序数组', 'sort-an-array', 2, false, '自己写快速排序或归并排序']
+    ] },
+  prefix: { short: '前缀和与差分', title: '前缀和与差分',
+    points: [
+      '前缀和：预处理 O(n)，之后任意区间和 O(1)；二维同理，任意矩形区域和 O(1)。',
+      '差分数组：给一段区间整体加一个数 O(1)，最后做一遍前缀和还原。'
+    ],
+    eda: [
+      '布局和布线把芯片切成网格（GCell），统计每格里的单元面积和布线需求，得到密度图和拥塞图。',
+      '二维前缀和能快速算出任意矩形窗口里的总面积或总需求；差分数组能快速给一整段区域加需求。'
+    ],
+    probs: [
+      [303, '区域和检索 - 数组不可变', 'range-sum-query-immutable', 1, false, '一维前缀和'],
+      [304, '二维区域和检索 - 矩阵不可变', 'range-sum-query-2d-immutable', 2, true, '任意矩形窗口求和，对应密度图、拥塞图的窗口统计'],
+      [1094, '拼车', 'car-pooling', 2, true, '差分数组：给一段区间整体加减']
+    ] },
+  interval: { short: '区间与贪心', title: '区间、扫描线与贪心',
+    points: [
+      '区间题先按端点排序。贪心是每一步都做当下最好的选择，写之前要能说清楚为什么不会错。',
+      '扫描线：把事件按坐标排好，扫过去时维护“当前活跃”的集合。'
+    ],
+    eda: [
+      '通道布线的左边算法：把线段按左端点排序，依次放进轨道。不考虑竖向约束时，所需轨道数等于同一位置上重叠线段的最大数目。',
+      '检查版图图形有没有重叠、间距够不够（设计规则检查），常用扫描线。',
+      '合法化时按行、按坐标贪心地摆放单元。'
+    ],
+    probs: [
+      [435, '无重叠区间', 'non-overlapping-intervals', 2, true, ''],
+      [2406, '将区间分为最少组数', 'divide-intervals-into-minimum-number-of-groups', 2, true, '最少分几组，就是通道布线最少要几条轨道'],
+      [56, '合并区间', 'merge-intervals', 2, false, ''],
+      [452, '用最少数量的箭引爆气球', 'minimum-number-of-arrows-to-burst-balloons', 2, false, '']
+    ] },
+  list: { short: '链表', title: '链表',
+    points: [
+      '节点加指针：头部插入、在任意位置插入或删除、反转。',
+      '哑节点（dummy）能省掉“头节点要单独处理”的麻烦；快慢指针可以找中点、判断有没有环。',
+      '链表要顺着指针一个个跳，对缓存不友好；数据量大时通常改用数组。'
+    ],
+    eda: [
+      '直接用得不多，主要是练指针。',
+      '经典用法：FM 电路划分算法用双向链表组成“增益桶”，移动一个单元只花常数时间；LRU 缓存用双向链表加哈希表。'
+    ],
+    probs: [
+      [206, '反转链表', 'reverse-linked-list', 1, true, '迭代写法要熟，递归写法了解'],
+      [21, '合并两个有序链表', 'merge-two-sorted-lists', 1, true, '两路归并，配合哑节点'],
+      [141, '环形链表', 'linked-list-cycle', 1, false, '快慢指针'],
+      [146, 'LRU 缓存', 'lru-cache', 2, false, '双向链表加哈希表']
+    ] },
+  stack: { short: '栈与队列', title: '栈与队列',
+    points: [
+      '栈后进先出，队列先进先出。DFS 靠栈（或递归），BFS 靠队列。',
+      '括号匹配、表达式求值用栈；单调栈用来求“下一个更大的元素”。'
+    ],
+    eda: [
+      'EDA 工具要读各种格式的文件。标准单元库里单元的逻辑功能写成 `!(A&B)` 这样的表达式字符串，解析它就用栈。',
+      '后面所有图的遍历，都建立在栈和队列上。'
+    ],
+    probs: [
+      [20, '有效的括号', 'valid-parentheses', 1, true, ''],
+      [150, '逆波兰表达式求值', 'evaluate-reverse-polish-notation', 2, true, '后缀表达式求值'],
+      [227, '基本计算器 II', 'basic-calculator-ii', 2, false, '中缀表达式解析'],
+      [232, '用栈实现队列', 'implement-queue-using-stacks', 1, false, ''],
+      [739, '每日温度', 'daily-temperatures', 2, false, '单调栈']
+    ] },
+  hash: { short: '哈希表', title: '哈希表',
+    points: [
+      '平均 O(1) 的查找和插入：`unordered_map`、`unordered_set`。',
+      '代价是内存访问很随机，元素多了对缓存不友好；需要按顺序遍历时，不如排好序的数组。'
+    ],
+    eda: [
+      '读网表时，先用哈希表把单元名、线网名映射成整数编号，之后的计算全用编号和数组。',
+      '在硬件加速器里，哈希表的随机读写代价很高，常改成有序结构加归并。'
+    ],
+    probs: [
+      [1, '两数之和', 'two-sum', 1, true, ''],
+      [49, '字母异位词分组', 'group-anagrams', 2, false, ''],
+      [128, '最长连续序列', 'longest-consecutive-sequence', 2, false, '']
+    ] },
+  tree: { short: '二叉树与递归', title: '二叉树与递归',
+    points: [
+      '写递归先想三件事：函数返回什么；最简单的情况直接返回什么；假设子问题已经算好，怎么拼出自己的答案。',
+      '前序、中序、后序遍历，递归和用栈各写一遍；层序遍历用队列。',
+      '后序遍历是先算完子树再算自己，适合“汇总子树信息”的问题。'
+    ],
+    eda: [
+      '一个线网布好线后是一棵 RC 树。算 Elmore 延迟：先后序遍历，累加每个节点下游的总电容；再前序遍历，把延迟从根一路往下传。',
+      '设计的模块层次（模块里套模块）也是一棵树。'
+    ],
+    probs: [
+      [104, '二叉树的最大深度', 'maximum-depth-of-binary-tree', 1, true, '递归入门第一题'],
+      [102, '二叉树的层序遍历', 'binary-tree-level-order-traversal', 2, true, ''],
+      [94, '二叉树的中序遍历', 'binary-tree-inorder-traversal', 1, false, '递归和栈两种写法'],
+      [543, '二叉树的直径', 'diameter-of-binary-tree', 1, false, '后序遍历'],
+      [508, '出现次数最多的子树元素和', 'most-frequent-subtree-sum', 2, false, '子树求和，和算下游电容是同一个套路']
+    ] },
+  bst: { short: '二叉搜索树', title: '二叉搜索树',
+    points: [
+      '左子树都比根小、右子树都比根大，中序遍历结果是有序的；查找、插入、删除都是 O(树高)。',
+      '平衡的二叉搜索树保证 O(log n)；C++ 的 `std::map`、`std::set` 一般用红黑树实现。'
+    ],
+    eda: [
+      '需要“一边插入删除、一边保持有序”时用 `std::set` 或 `std::map`。比如扫描线算法里，按坐标维护当前和扫描线相交的那些图形。'
+    ],
+    probs: [
+      [98, '验证二叉搜索树', 'validate-binary-search-tree', 2, true, ''],
+      [450, '删除二叉搜索树中的节点', 'delete-node-in-a-bst', 2, true, ''],
+      [701, '二叉搜索树中的插入操作', 'insert-into-a-binary-search-tree', 2, false, '']
+    ] },
+  heap: { short: '堆与优先队列', title: '堆与优先队列',
+    points: [
+      '每次取出最小（或最大）的元素，O(log n)；C++ 用 `priority_queue`。',
+      '典型用法：前 K 个、多路归并、Dijkstra。'
+    ],
+    eda: [
+      'Dijkstra 和 A* 布线，每一步都要取出当前代价最小的格子。',
+      '事件驱动的逻辑仿真，按时间先后取下一个要处理的事件。',
+      '时序报告要列出最差的若干条路径；把多条有序的数据流合成一条，也靠堆。'
+    ],
+    probs: [
+      [23, '合并 K 个升序链表', 'merge-k-sorted-lists', 3, true, '多路归并'],
+      [215, '数组中的第K个最大元素', 'kth-largest-element-in-an-array', 2, false, ''],
+      [347, '前 K 个高频元素', 'top-k-frequent-elements', 2, false, '']
+    ] },
+  dp: { short: '动态规划', title: '动态规划',
+    points: [
+      '先定义状态（`dp[i]` 表示什么），再写转移，最后定初始值。常见几类：网格、序列、背包、树形。',
+      '能写出“递归加记忆化”，就能改成循环。'
+    ],
+    eda: [
+      '缓冲器插入（van Ginneken 算法）是在布线树上自底向上的动态规划。',
+      '逻辑综合里的工艺映射（用库里的单元把电路覆盖起来），是在树上的动态规划。'
+    ],
+    probs: [
+      [70, '爬楼梯', 'climbing-stairs', 1, true, ''],
+      [1143, '最长公共子序列', 'longest-common-subsequence', 2, true, ''],
+      [64, '最小路径和', 'minimum-path-sum', 2, false, '网格动态规划'],
+      [416, '分割等和子集', 'partition-equal-subset-sum', 2, false, '背包'],
+      [337, '打家劫舍 III', 'house-robber-iii', 2, false, '树形动态规划，和 van Ginneken 一样自底向上']
+    ] },
+  graph: { short: '图的表示与遍历', title: '图的表示与遍历',
+    points: [
+      '三种存法：边列表、邻接矩阵、邻接表。规模大时压成 CSR：一个数组记每个点的邻居从哪里开始，另一个数组按顺序放所有邻居。',
+      'BFS 一层层往外扩，DFS 一条路走到底再回头；用它们找连通分量。'
+    ],
+    eda: [
+      '网表就是一张图：单元是点，线网是边。一根线网往往连着好几个引脚，严格说是超图。',
+      '上百万个点的图，用邻接矩阵根本存不下，工具里多用 CSR 这类数组结构，搬到 GPU 上也好读。',
+      '找连通区域、检查线网有没有断开，都是 BFS 或 DFS。'
+    ],
+    probs: [
+      [200, '岛屿数量', 'number-of-islands', 2, true, '网格上的 BFS / DFS'],
+      [695, '岛屿的最大面积', 'max-area-of-island', 2, false, ''],
+      [797, '所有可能的路径', 'all-paths-from-source-to-target', 2, false, '在有向无环图上枚举路径，时序分析里枚举路径是同一回事']
+    ] },
+  topo: { short: '拓扑排序', title: '拓扑排序与有向无环图',
+    points: [
+      '先处理入度为 0 的点（Kahn 算法），或用 DFS 后序；排不出完整顺序就说明有环。',
+      '在有向无环图上按拓扑序做动态规划：最长路、最短路、路径计数，都是 O(点数 + 边数)。'
+    ],
+    eda: [
+      '静态时序分析：组合逻辑是一张有向无环图。按拓扑序算每个点信号最晚什么时候到（就是最长路），再按反序算要求它什么时候到，两者之差就是时序余量。',
+      '按拓扑“层”分组后，同一层的点互不依赖，可以并行算。GPU 上做时序分析和电路仿真，都利用了这一点。',
+      '检查电路里有没有组合环，就是判环。'
+    ],
+    probs: [
+      [207, '课程表', 'course-schedule', 2, true, '拓扑排序加判环'],
+      [2050, '并行课程 III', 'parallel-courses-iii', 3, true, '每门课有耗时，求全部修完的最早时间：就是有向无环图上的最长路，和算信号到达时间一模一样'],
+      [210, '课程表 II', 'course-schedule-ii', 2, false, '输出拓扑序'],
+      [802, '找到最终的安全状态', 'find-eventual-safe-states', 2, false, '判环'],
+      [329, '矩阵中的最长递增路径', 'longest-increasing-path-in-a-matrix', 3, false, '隐含的有向无环图上求最长路']
+    ] },
+  path: { short: '最短路与网格', title: '最短路与网格搜索',
+    points: [
+      '边权都相同用 BFS；边权非负用 Dijkstra（配合堆）；知道终点在哪时，A* 加一个估价函数（网格上常用曼哈顿距离）会更快。',
+      '代价只有 0 和 1 时，可以用双端队列做 0-1 BFS；多个起点时把它们一起放进队列（多源 BFS）。'
+    ],
+    eda: [
+      '迷宫布线（Lee 算法）就是网格上的 BFS。加上拥塞、拐弯、换层的代价，就变成 Dijkstra；全局布线和详细布线里大量用 A*。',
+      '一个线网有多个引脚时，常把已经连好的部分整个当作起点，再去连下一个引脚。'
+    ],
+    probs: [
+      [1091, '二进制矩阵中的最短路径', 'shortest-path-in-binary-matrix', 2, true, '网格 BFS，最朴素的迷宫布线（这题能斜着走，真实布线只能横竖走）'],
+      [743, '网络延迟时间', 'network-delay-time', 2, true, 'Dijkstra'],
+      [542, '01 矩阵', '01-matrix', 2, false, '多源 BFS'],
+      [1631, '最小体力消耗路径', 'path-with-minimum-effort', 2, false, 'Dijkstra 的变形：路径代价取最大值而不是求和'],
+      [1368, '使网格图至少有一条有效路径的最小代价', 'minimum-cost-to-make-at-least-one-valid-path-in-a-grid', 3, false, '0-1 BFS，和布线里给拐弯加代价是同一类问题']
+    ] },
+  mst: { short: '并查集与最小生成树', title: '并查集与最小生成树',
+    points: [
+      '并查集：合并两个集合、判断两个元素是否在同一个集合；加上路径压缩，几乎是 O(1)。',
+      '最小生成树：Kruskal（边按权重排序，再用并查集）或 Prim（用堆）。'
+    ],
+    eda: [
+      '多引脚线网怎么连：按曼哈顿距离求最小生成树，总长最多比最优的直角斯坦纳树长 50%，是常用的近似和初始解。',
+      '检查电源网络、某个线网是否连通，用并查集很方便。'
+    ],
+    probs: [
+      [1584, '连接所有点的最小费用', 'min-cost-to-connect-all-points', 2, true, '曼哈顿距离下的最小生成树'],
+      [547, '省份数量', 'number-of-provinces', 2, false, '并查集入门'],
+      [684, '冗余连接', 'redundant-connection', 2, false, '']
+    ] },
+  bipartite: { short: '二分图与着色', title: '二分图与着色',
+    points: [
+      '用 BFS 或 DFS 给点交替染两种颜色，相邻两点同色就不是二分图。'
+    ],
+    eda: [
+      '光刻的双重图形技术：间距太近的两个图形必须分到两张掩膜上。把“太近”当成边建冲突图，能二着色才能直接分解，否则要切开图形或改版图。'
+    ],
+    probs: [
+      [785, '判断二分图', 'is-graph-bipartite', 2, false, ''],
+      [886, '可能的二分法', 'possible-bipartition', 2, false, '']
+    ] },
+  numeric: { short: '数值优化与稀疏矩阵', title: '数值优化与稀疏矩阵',
+    points: [
+      '梯度下降和它的加速版（动量、Nesterov）；把离散问题“松弛”成可微的连续问题。',
+      '稀疏矩阵的 CSR 存法；用共轭梯度法解大型稀疏线性方程组 Ax = b。'
+    ],
+    eda: [
+      '解析式布局：DREAMPlace 把线长和密度写成可微函数，用 Nesterov 加速的梯度下降求解，和训练神经网络是同一套方法。',
+      '二次布局要解稀疏线性方程组；电路仿真（SPICE）也在反复解方程组。'
+    ],
+    links: [
+      ['DREAMPlace 源码', 'https://github.com/limbo018/DREAMPlace'],
+      ['VLSI CAD：Layout（Coursera）', 'https://www.coursera.org/learn/vlsi-cad-layout']
+    ] },
+  gpu: { short: 'GPU 并行基础', title: 'GPU 并行基础',
+    points: [
+      '几种基本并行操作：规约（求和、求最大值）、前缀和、并行排序。',
+      '同一个线程束里少分支，访存尽量连续（合并访存）。'
+    ],
+    eda: [
+      'GPU 上的布局、时序分析、仿真，都先把问题拆成这些基本操作；按拓扑层并行就是一例。',
+      '数据结构要为 GPU 改造：CSR 数组、按层分组、把“结构体数组”拆成“每个字段一个数组”。'
+    ],
+    links: [
+      ['CUDA C++ Programming Guide', 'https://docs.nvidia.com/cuda/cuda-c-programming-guide/'],
+      ['LeetGPU（GPU 编程练习）', 'https://leetgpu.com']
+    ] }
+};
+
+const GROUPS = {
+  'g-arr':   { title: '数组技巧', items: ['prefix', 'interval'], col: true },
+  'g-basic': { title: '基本数据结构', items: ['stack', 'hash'] },
+  'g-adv':   { title: '高级数据结构', items: ['bst', 'heap'], col: true },
+  'g-graph': { title: '图 · EDA 的核心', items: ['graph', ['topo', 'path', 'mst', 'bipartite']] },
+  'g-pro':   { title: '进阶 · 读材料', items: ['numeric', 'gpu'] }
+};
+// [编号, 行, 起始列, 结束列]
+const LAYOUT = [
+  ['root', 1, 1, 5], ['cpp', 2, 1, 5],
+  ['array', 3, 1, 3], ['list', 3, 3, 5],
+  ['g-arr', 4, 1, 2], ['g-basic', 4, 2, 4], ['tree', 4, 4, 5],
+  ['dp', 5, 3, 4], ['g-adv', 5, 4, 5],
+  ['g-graph', 6, 1, 5], ['g-pro', 7, 2, 4]
+];
+// [起点, 终点, 是否虚线]
+const EDGES = [
+  ['root', 'cpp'], ['cpp', 'array'], ['cpp', 'list'],
+  ['array', 'g-arr'], ['array', 'g-basic'], ['list', 'g-basic', 1], ['list', 'tree'],
+  ['tree', 'dp'], ['tree', 'g-adv'],
+  ['g-basic', 'g-graph'], ['g-adv', 'g-graph', 1],
+  ['graph', 'topo'], ['graph', 'path'], ['graph', 'mst'], ['graph', 'bipartite'],
+  ['g-graph', 'g-pro']
+];
+const ORDER = ['cpp', 'array', 'prefix', 'interval', 'list', 'stack', 'hash', 'tree', 'bst', 'heap', 'dp',
+  'graph', 'topo', 'path', 'mst', 'bipartite', 'numeric', 'gpu'];
+const PANEL_OF = {};
+Object.entries(GROUPS).forEach(([g, v]) => v.items.flat().forEach(id => { PANEL_OF[id] = g; }));
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const fmt = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
+const md = d => d.slice(5);
+
+let DONE = {}, STAT = {}, TOTAL = {}, CUR = null, NEXT = null, FILTER = 'all', OPEN = null;
+
+function computeStats() {
+  const allProbs = [];
+  ORDER.forEach(id => {
+    const ps = MODS[id].probs || [];
+    const s = { total: ps.length, done: 0, core: 0, coreDone: 0 };
+    ps.forEach(p => {
+      const d = !!DONE[String(p[0])];
+      allProbs.push({ id, p, d });
+      if (d) s.done++;
+      if (p[4]) { s.core++; if (d) s.coreDone++; }
+    });
+    s.cls = s.total && (s.core ? s.coreDone === s.core : s.done === s.total) ? 'ok' : (s.done ? 'on' : '');
+    s.pct = s.total ? Math.round(100 * s.done / s.total) : 0;
+    STAT[id] = s;
+  });
+  const core = allProbs.filter(x => x.p[4]);
+  TOTAL = { all: allProbs.length, done: allProbs.filter(x => x.d).length, core: core.length, coreDone: core.filter(x => x.d).length };
+  STAT.root = { total: TOTAL.all, done: TOTAL.done, pct: Math.round(100 * TOTAL.done / TOTAL.all), cls: TOTAL.done ? 'on' : '' };
+  // 当前这一站：最近完成的题所在的一站还有没做的核心题就停在那里，否则按顺序找第一站
+  const recent = allProbs.filter(x => x.d).sort((a, b) => DONE[String(b.p[0])].localeCompare(DONE[String(a.p[0])]));
+  const hasTodo = id => (MODS[id].probs || []).some(p => p[4] && !DONE[String(p[0])]);
+  CUR = recent.length && hasTodo(recent[0].id) ? recent[0].id : ORDER.find(hasTodo) || null;
+  NEXT = CUR ? MODS[CUR].probs.find(p => p[4] && !DONE[String(p[0])]) : null;
+  TOTAL.recent = recent[0] || null;
+}
+
+function nodeHTML(id, delay, inPanel) {
+  const m = MODS[id], s = STAT[id];
+  const meta = id === 'root' ? '共 ' + TOTAL.all + ' 道题'
+    : s.total ? '已做 ' + s.done + ' / ' + s.total : (m.links ? '读材料' : '先看要点');
+  return '<div class="node' + (id === 'root' ? ' root' : '') + (CUR === id ? ' cur' : '') + '" data-id="' + id + '"' +
+    (inPanel ? ' data-panel="' + inPanel + '"' : '') + ' tabindex="0" role="button" style="--d:' + delay.toFixed(2) + 's">' +
+    '<span class="dot ' + s.cls + '"></span><span class="t">' + esc(m.short) + '</span><span class="m">' + meta +
+    '</span><span class="bar"><i data-w="' + s.pct + '"></i></span></div>';
+}
+function placeStyle(r, c1, c2) { return 'grid-row:' + r + ';grid-column:' + c1 + '/' + c2 + ';'; }
+
+function renderBoard() {
+  const canvas = $('#canvas');
+  canvas.querySelectorAll('.node,.panel').forEach(e => e.remove());
+  let html = '';
+  LAYOUT.forEach(([id, r, c1, c2]) => {
+    const delay = 0.12 + (r - 1) * 0.11;
+    if (GROUPS[id]) {
+      const g = GROUPS[id];
+      let inner;
+      if (id === 'g-graph') {
+        inner = '<div class="r1">' + nodeHTML('graph', delay + 0.06, id) + '</div><div class="r2">' +
+          g.items[1].map((x, i) => nodeHTML(x, delay + 0.14 + i * 0.05, id)).join('') + '</div>';
+      } else {
+        inner = g.items.map((x, i) => nodeHTML(x, delay + 0.06 + i * 0.06, id)).join('');
+      }
+      html += '<div class="panel' + (g.col ? ' col' : '') + (id === 'g-graph' ? ' gg' : '') + '" data-id="' + id +
+        '" style="' + placeStyle(r, c1, c2) + '--d:' + delay.toFixed(2) + 's"><h3>' + esc(g.title) + '</h3><div class="items">' + inner + '</div></div>';
+    } else {
+      html += nodeHTML(id, delay, null).replace('style="', 'style="' + placeStyle(r, c1, c2));
+    }
+  });
+  canvas.insertAdjacentHTML('beforeend', html);
+  setTimeout(() => canvas.querySelectorAll('.bar i').forEach(i => { i.style.width = i.dataset.w + '%'; }), 650);
+}
+
+function box(id) {
+  const el = document.querySelector('#canvas [data-id="' + id + '"]');
+  const r = el.getBoundingClientRect(), c = $('#canvas').getBoundingClientRect();
+  return { l: r.left - c.left, r: r.right - c.left, t: r.top - c.top, b: r.bottom - c.top, cx: (r.left + r.right) / 2 - c.left };
+}
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+function drawEdges(animate) {
+  const svg = $('#edges'), canvas = $('#canvas');
+  if (getComputedStyle(svg).display === 'none') return;
+  const W = canvas.clientWidth, H = canvas.clientHeight;
+  svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+  let html = '<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">' +
+    '<path d="M1,1.5 L8.5,5 L1,8.5" fill="none" stroke="#b4bcc8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>' +
+    '<marker id="ahh" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">' +
+    '<path d="M1,1.5 L8.5,5 L1,8.5" fill="none" stroke="#3b82f6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>';
+  EDGES.forEach(([a, b, dash], i) => {
+    const A = box(a), B = box(b), pa = !!GROUPS[a], pb = !!GROUPS[b];
+    let x1 = A.cx, x2 = B.cx;
+    if (pa) x1 = clamp(pb ? clamp(A.cx, B.l + 40, B.r - 40) : B.cx, A.l + 40, A.r - 40);
+    if (pb) x2 = clamp(x1, B.l + 40, B.r - 40);
+    const y1 = A.b + 1, y2 = B.t - 3, dy = Math.max(18, (y2 - y1) * 0.55);
+    const d = 'M' + x1.toFixed(1) + ',' + y1.toFixed(1) + ' C' + x1.toFixed(1) + ',' + (y1 + dy).toFixed(1) + ' ' +
+      x2.toFixed(1) + ',' + (y2 - dy).toFixed(1) + ' ' + x2.toFixed(1) + ',' + y2.toFixed(1);
+    html += '<path class="edge' + (dash ? ' dash' : '') + (animate ? ' draw' : '') + '" data-a="' + a + '" data-b="' + b +
+      '" d="' + d + '" marker-end="url(#ah)" style="--d:' + (0.35 + i * 0.07).toFixed(2) + 's"/>';
+  });
+  svg.innerHTML = html;
+  if (animate) {
+    svg.querySelectorAll('.edge.draw:not(.dash)').forEach(p => p.style.setProperty('--len', Math.ceil(p.getTotalLength())));
+    setTimeout(() => svg.querySelectorAll('.edge.draw').forEach(p => p.classList.remove('draw')), 2600);
+  }
+}
+
+function highlight(id) {
+  const svg = $('#edges');
+  const ids = new Set([id]);
+  const el = document.querySelector('#canvas [data-id="' + id + '"]');
+  if (el && el.dataset.panel) ids.add(el.dataset.panel);
+  let any = false;
+  svg.querySelectorAll('.edge').forEach(p => {
+    const on = ids.has(p.dataset.a) || ids.has(p.dataset.b);
+    p.classList.toggle('hl', on);
+    p.setAttribute('marker-end', on ? 'url(#ahh)' : 'url(#ah)');
+    if (on) { any = true; p.classList.remove('draw'); }
+  });
+  svg.classList.toggle('dim', any);
+}
+function unhighlight() {
+  const svg = $('#edges');
+  svg.classList.remove('dim');
+  svg.querySelectorAll('.edge.hl').forEach(p => { p.classList.remove('hl'); p.setAttribute('marker-end', 'url(#ah)'); });
+}
+
+function probHTML(p) {
+  const [no, name, slug, d, core, note] = p;
+  const when = DONE[String(no)];
+  const extra = when ? '<span class="when">' + md(when) + ' 完成</span>' : '';
+  return '<a class="prob' + (when ? ' done' : '') + '" href="https://leetcode.cn/problems/' + slug + '/" target="_blank" rel="noopener" data-core="' +
+    (core ? 1 : 0) + '" data-done="' + (when ? 1 : 0) + '"><span class="st"></span><span class="nm"><span class="no">' + no + '</span>' + esc(name) +
+    (core ? '<span class="core">核心</span>' : '') + '</span><span class="df d' + d + '">' + DIFF[d] + '<span class="go">↗</span></span>' +
+    ((note || when) ? '<span class="note">' + fmt(note) + (note && when ? ' · ' : '') + extra + '</span>' : '') + '</a>';
+}
+
+function renderStats() {
+  const pct = TOTAL.core ? TOTAL.coreDone / TOTAL.core : 0, C = 2 * Math.PI * 38;
+  const r = TOTAL.recent;
+  $('#stats').innerHTML =
+    '<div class="ring"><svg width="88" height="88" viewBox="0 0 88 88"><circle class="trk" cx="44" cy="44" r="38"/>' +
+    '<circle class="val" cx="44" cy="44" r="38" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + C.toFixed(1) + '"/></svg>' +
+    '<div class="num"><b data-n="' + TOTAL.coreDone + '">0</b><span>核心 / ' + TOTAL.core + '</span></div></div>' +
+    '<dl><dt>全部题目</dt><dd><span data-n="' + TOTAL.done + '">0</span> / ' + TOTAL.all + '</dd>' +
+    '<dt>最近完成</dt><dd>' + (r ? r.p[0] + ' ' + esc(r.p[1]) + ' · ' + md(DONE[String(r.p[0])]) : '—') + '</dd>' +
+    (NEXT ? '<div class="next">下一题：<a href="https://leetcode.cn/problems/' + NEXT[2] + '/" target="_blank" rel="noopener">' + NEXT[0] + ' ' + esc(NEXT[1]) + '</a></div>' : '') +
+    '</dl>';
+  setTimeout(() => { $('#stats .val').style.strokeDashoffset = (C * (1 - pct)).toFixed(1); }, 300);
+  $('#stats').querySelectorAll('[data-n]').forEach(el => {
+    const n = +el.dataset.n, t0 = performance.now() + 300;
+    const step = t => { const k = clamp((t - t0) / 900, 0, 1); el.textContent = Math.round(n * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  });
+}
+
+function renderList() {
+  $('#list').innerHTML = ORDER.filter(id => (MODS[id].probs || []).length).map(id => {
+    const m = MODS[id], s = STAT[id];
+    return '<div class="grp"><div class="grp-h" data-open="' + id + '"><span class="dot ' + s.cls + '"></span>' + esc(m.title) +
+      '<span class="s">已做 ' + s.done + ' / ' + s.total + '</span></div><div class="rows">' + m.probs.map(probHTML).join('') + '</div></div>';
+  }).join('');
+  applyFilter();
+}
+function applyFilter() {
+  document.querySelectorAll('#list .prob').forEach(a => {
+    const ok = FILTER === 'all' || (FILTER === 'core' && a.dataset.core === '1') ||
+      (FILTER === 'todo' && a.dataset.done === '0') || (FILTER === 'done' && a.dataset.done === '1');
+    a.hidden = !ok;
+  });
+  document.querySelectorAll('#list .grp').forEach(g => { g.hidden = !g.querySelector('.prob:not([hidden])'); });
+}
+
+function openDrawer(id) {
+  OPEN = id;
+  const m = MODS[id], s = STAT[id];
+  let head, body;
+  if (id === 'root') {
+    head = '<div class="kicker">说明</div><h2>怎么用这张图</h2>';
+    body = '<h4>学习顺序</h4><ul><li>从上往下走。实线表示建议先学，虚线表示后面会用到。</li>' +
+      '<li>每一站先看“要点”和“在 EDA 里”，再做标了“核心”的题，有余力再做其余的。</li>' +
+      '<li>“图”那一组是 EDA 用得最多的部分：时序分析、布线、线网连接都在这里。</li></ul>' +
+      '<h4>做题</h4><ul><li>建议用 C++ 写，每道题写一句时间复杂度。</li><li>卡住了先看题解（如代码随想录、labuladong），再关掉自己重写一遍。</li></ul>' +
+      '<h4>进度</h4><ul><li>圆点和进度条显示的是作者在力扣中文站的做题记录，每 3 小时自动同步一次。</li></ul>';
+  } else {
+    const idx = ORDER.indexOf(id);
+    const kicker = '第 ' + (idx + 1) + ' 站 / 共 ' + ORDER.length + ' 站' + (PANEL_OF[id] ? ' · ' + GROUPS[PANEL_OF[id]].title : '');
+    head = '<div class="kicker">' + esc(kicker) + '</div><h2>' + esc(m.title) + '</h2>' +
+      (s.total ? '<div class="prog"><span class="bar"><i style="width:0" data-w="' + s.pct + '"></i></span>已做 ' + s.done + ' / ' + s.total +
+        '，核心 ' + s.coreDone + ' / ' + s.core + '</div>' : '');
+    body = '<h4>要点</h4><ul>' + m.points.map(x => '<li>' + fmt(x) + '</li>').join('') + '</ul>' +
+      '<h4>在 EDA 里</h4><div class="eda"><ul>' + m.eda.map(x => '<li>' + fmt(x) + '</li>').join('') + '</ul></div>';
+    if (m.probs && m.probs.length) body += '<h4>题目</h4><div class="probs">' + m.probs.map(probHTML).join('') + '</div>';
+    else if (m.links) body += '<h4>读材料</h4><ul class="reads">' + m.links.map(([t, u]) =>
+      '<li><a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(t) + '</a></li>').join('') + '</ul>';
+    else body += '<h4>题目</h4><p style="color:var(--mute);margin:0">这一站没有单独的题，写后面的题时自然会练到。</p>';
+  }
+  $('#dh').innerHTML = head + '<button class="close" id="close" aria-label="关闭">×</button>';
+  $('#db').innerHTML = body;
+  $('#db').scrollTop = 0;
+  const idx = ORDER.indexOf(id);
+  const prev = idx > 0 ? ORDER[idx - 1] : null, next = id === 'root' ? ORDER[0] : (idx < ORDER.length - 1 ? ORDER[idx + 1] : null);
+  $('#dnav').innerHTML = '<button data-go="' + (prev || '') + '"' + (prev ? '' : ' disabled') + '>← ' + (prev ? esc(MODS[prev].title) : '上一站') + '</button>' +
+    '<button data-go="' + (next || '') + '"' + (next ? '' : ' disabled') + '>' + (next ? esc(MODS[next].title) : '下一站') + ' →</button>';
+  $('#drawer').classList.add('show');
+  $('#drawer').setAttribute('aria-hidden', 'false');
+  $('#backdrop').classList.add('show');
+  document.body.classList.add('lock');
+  setTimeout(() => { const i = $('#dh .bar i'); if (i) i.style.width = i.dataset.w + '%'; }, 220);
+  history.replaceState(null, '', '#' + id);
+}
+function closeDrawer() {
+  OPEN = null;
+  $('#drawer').classList.remove('show');
+  $('#drawer').setAttribute('aria-hidden', 'true');
+  $('#backdrop').classList.remove('show');
+  document.body.classList.remove('lock');
+  history.replaceState(null, '', location.pathname + location.search);
+}
+
+function bind() {
+  const canvas = $('#canvas');
+  canvas.addEventListener('click', e => { const n = e.target.closest('.node'); if (n) openDrawer(n.dataset.id); });
+  canvas.addEventListener('keydown', e => { const n = e.target.closest('.node'); if (n && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openDrawer(n.dataset.id); } });
+  canvas.addEventListener('mouseover', e => { const n = e.target.closest('.node'); if (n) highlight(n.dataset.id); });
+  canvas.addEventListener('mouseout', e => { const n = e.target.closest('.node'); if (n && !n.contains(e.relatedTarget)) unhighlight(); });
+  canvas.addEventListener('focusin', e => { const n = e.target.closest('.node'); if (n) highlight(n.dataset.id); });
+  canvas.addEventListener('focusout', unhighlight);
+  $('#backdrop').addEventListener('click', closeDrawer);
+  $('#drawer').addEventListener('click', e => {
+    if (e.target.closest('#close')) closeDrawer();
+    const b = e.target.closest('[data-go]'); if (b && b.dataset.go) openDrawer(b.dataset.go);
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && OPEN) closeDrawer(); });
+  $('#list').addEventListener('click', e => { const h = e.target.closest('[data-open]'); if (h) openDrawer(h.dataset.open); });
+  $('#seg').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    FILTER = b.dataset.f;
+    $('#seg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    applyFilter();
+  });
+  let t = null;
+  const redraw = () => { clearTimeout(t); t = setTimeout(() => drawEdges(false), 120); };
+  window.addEventListener('resize', redraw);
+  if (window.ResizeObserver) new ResizeObserver(redraw).observe(canvas);
+}
+
+async function loadProgress() {
+  try {
+    const r = await fetch('progress.json?t=' + Date.now(), { cache: 'no-store' });
+    if (r.ok) { const j = await r.json(); if (j && j.done) return j.done; }
+  } catch (e) { }
+  return FALLBACK.done;
+}
+
+(async function main() {
+  DONE = await loadProgress();
+  computeStats();
+  renderStats();
+  renderBoard();
+  renderList();
+  bind();
+  const first = () => drawEdges(true);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => requestAnimationFrame(first)); else requestAnimationFrame(first);
+  const h = location.hash.slice(1);
+  if (h && MODS[h]) setTimeout(() => openDrawer(h), 500);
+})();
+</script>
+</body>
+</html>

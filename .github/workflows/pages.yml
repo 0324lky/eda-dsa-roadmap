@@ -1,0 +1,57 @@
+name: 同步力扣进度并发布网页
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 */3 * * *"   # 每 3 小时一次（UTC 时间）
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: 读取力扣进度
+        id: sync
+        continue-on-error: true
+        run: python3 scripts/sync_leetcode.py
+
+      - name: 保存进度
+        run: |
+          if [ -n "$(git status --porcelain progress.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add progress.json
+            git commit -m "同步力扣进度"
+            git push
+          fi
+
+      - name: 整理网站文件
+        run: mkdir -p _site && cp index.html progress.json _site/
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
