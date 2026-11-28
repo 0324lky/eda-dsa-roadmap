@@ -60,15 +60,12 @@ button{font:inherit;color:inherit}
 .canvas{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));column-gap:16px;row-gap:34px;padding:28px 24px 30px;
   background-image:radial-gradient(rgba(17,24,39,.075) 1px,transparent 1.2px);background-size:20px 20px}
 svg.edges{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:1}
-.e{fill:none;stroke:#cdd2da;stroke-width:1.5;transition:opacity .3s,stroke .3s}
+.e{fill:none;stroke:#cdd2da;stroke-width:1.5;transition:stroke .15s,stroke-width .15s}
 .e.dash{stroke-dasharray:4 5}
 .e.done{stroke:var(--green);stroke-width:2}
 .e.draw{stroke-dasharray:var(--L);stroke-dashoffset:var(--L);animation:draw 1s var(--ease) forwards;animation-delay:var(--d)}
 .e.dash.draw{stroke-dasharray:4 5;stroke-dashoffset:0;opacity:0;animation:fade .8s ease forwards;animation-delay:var(--d)}
-.edges.dim .e:not(.hl){opacity:.3}
-.beam{fill:none;stroke:url(#gbeam);stroke-width:2.4;stroke-linecap:round;stroke-dasharray:56 var(--L);opacity:0;transition:opacity .2s}
-.beam.on{opacity:1;animation:beam 1.4s linear infinite}
-@keyframes beam{from{stroke-dashoffset:56}to{stroke-dashoffset:calc(-1 * var(--L))}}
+.e.hl{stroke:#6366f1;stroke-width:2.2}
 @keyframes draw{to{stroke-dashoffset:0}}
 @keyframes fade{to{opacity:1}}
 @keyframes up{to{opacity:1;transform:none}}
@@ -629,7 +626,7 @@ function drawEdges(animate) {
   if (getComputedStyle(svgEl).display === 'none') return;
   const W = canvas.clientWidth, H = canvas.clientHeight;
   svgEl.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
-  let base = '', beams = '';
+  let base = '';
   const inX = (x, R) => x >= R.l + 40 && x <= R.r - 40;
   EDGES.forEach(([a, b, dash], i) => {
     const A = box(a), B = box(b), pa = !!GROUPS[a], pb = !!GROUPS[b];
@@ -637,26 +634,24 @@ function drawEdges(animate) {
     const x2 = pb ? (inX(x1, B) ? x1 : B.cx) : B.cx;
     const d = curve(x1, A.b, x2, B.t), done = touched(a) && touched(b);
     base += '<path class="e' + (dash ? ' dash' : '') + (done ? ' done' : '') + (animate ? ' draw' : '') + '" data-a="' + a + '" data-b="' + b + '" d="' + d + '" style="--d:' + (0.35 + i * 0.05).toFixed(2) + 's"/>';
-    beams += '<path class="beam" data-a="' + a + '" data-b="' + b + '" d="' + d + '"/>';
   });
-  svgEl.innerHTML = '<defs><linearGradient id="gbeam" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="' + W + '" y2="' + H + '"><stop offset="0" stop-color="#4f46e5"/><stop offset=".55" stop-color="#0ea5e9"/><stop offset="1" stop-color="#10b981"/></linearGradient></defs>' + base + beams;
-  svgEl.querySelectorAll('.e,.beam').forEach(p => p.style.setProperty('--L', Math.ceil(p.getTotalLength())));
+  svgEl.innerHTML = base;
+  svgEl.querySelectorAll('.e').forEach(p => p.style.setProperty('--L', Math.ceil(p.getTotalLength())));
+  if (HOVER) { const h = HOVER; HOVER = null; highlight(h); }
   if (animate) setTimeout(() => svgEl.querySelectorAll('.e.draw').forEach(p => p.classList.remove('draw')), 2400);
 }
+let HOVER = null;
 function highlight(id) {
-  const svgEl = $('#edges'), ids = new Set([id]);
+  if (HOVER === id) return;
+  HOVER = id;
+  const ids = new Set([id]);
   const el = document.querySelector('#canvas [data-id="' + id + '"]');
   if (el && el.dataset.panel) ids.add(el.dataset.panel);
-  let any = false;
-  svgEl.querySelectorAll('.e').forEach(p => { const on = ids.has(p.dataset.a) || ids.has(p.dataset.b); p.classList.toggle('hl', on); if (on) { any = true; p.classList.remove('draw'); } });
-  svgEl.querySelectorAll('.beam').forEach(p => p.classList.toggle('on', ids.has(p.dataset.a) || ids.has(p.dataset.b)));
-  svgEl.classList.toggle('dim', any);
+  $('#edges').querySelectorAll('.e').forEach(p => p.classList.toggle('hl', ids.has(p.dataset.a) || ids.has(p.dataset.b)));
 }
 function unhighlight() {
-  const svgEl = $('#edges');
-  svgEl.classList.remove('dim');
-  svgEl.querySelectorAll('.hl').forEach(p => p.classList.remove('hl'));
-  svgEl.querySelectorAll('.beam.on').forEach(p => p.classList.remove('on'));
+  HOVER = null;
+  $('#edges').querySelectorAll('.e.hl').forEach(p => p.classList.remove('hl'));
 }
 
 function probHTML(p, i) {
