@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: "17 */3 * * *"   # 每 3 小时一次（UTC 时间）
+    - cron: "*/10 * * * *"   # 每 10 分钟检查一次力扣（GitHub 繁忙时可能晚几分钟）
   workflow_dispatch:
 
 permissions:
@@ -19,15 +19,17 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.save.outputs.publish }}
     steps:
       - uses: actions/checkout@v5
 
       - name: 读取力扣进度
-        id: sync
         continue-on-error: true
         run: python3 scripts/sync_leetcode.py
 
       - name: 保存进度
+        id: save
         run: |
           if [ -n "$(git status --porcelain progress.json)" ]; then
             git config user.name "github-actions[bot]"
@@ -35,19 +37,28 @@ jobs:
             git add progress.json
             git commit -m "同步力扣进度"
             git push
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" != "schedule" ]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=false" >> "$GITHUB_OUTPUT"
           fi
 
       - name: 整理网站文件
+        if: steps.save.outputs.publish == 'true'
         run: mkdir -p _site && cp index.html progress.json _site/
 
       - uses: actions/configure-pages@v5
+        if: steps.save.outputs.publish == 'true'
 
       - uses: actions/upload-pages-artifact@v4
+        if: steps.save.outputs.publish == 'true'
         with:
           path: _site
 
   deploy:
     needs: build
+    if: needs.build.outputs.publish == 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages

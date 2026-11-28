@@ -4,4 +4,4 @@
 
 网页：https://0324lky.github.io/eda-dsa-roadmap/
 
-页面上的做题进度来自作者在力扣中文站的通过记录，由 `scripts/sync_leetcode.py` 每 3 小时自动同步到 `progress.json`。
+页面上的做题进度来自作者在力扣中文站的通过记录，由 `scripts/sync_leetcode.py` 每 10 分钟自动同步到 `progress.json`；页面上的“更新进度”按钮会直接读取最新的同步结果。

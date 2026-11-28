@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """从力扣中文站读取最近通过的题目，合并进 progress.json。
 
-GitHub Actions 每 3 小时运行一次；本地也可以直接运行：python scripts/sync_leetcode.py
+GitHub Actions 每 10 分钟运行一次；本地也可以直接运行：python scripts/sync_leetcode.py
 力扣只返回最近十几条通过记录，所以要定期运行，才不会漏掉。
 """
 import datetime
@@ -45,9 +45,11 @@ def main():
 
     for sub in fetch_recent():
         no = str(sub["question"]["questionFrontendId"])
-        day = datetime.datetime.fromtimestamp(int(sub["submitTime"]), CST).strftime("%Y-%m-%d")
-        if no not in done or day < done[no]:
-            done[no] = day  # 记第一次通过的日期
+        ts = datetime.datetime.fromtimestamp(int(sub["submitTime"]), CST).strftime("%Y-%m-%d %H:%M")
+        old = done.get(no)
+        # 记第一次通过的时间；以前只记了日期的，补上具体时间
+        if old is None or ts < old or (len(old) == 10 and ts.startswith(old)):
+            done[no] = ts
 
     if done == before:
         print("没有新的通过记录")
