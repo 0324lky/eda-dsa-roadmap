@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EDA 数据结构与算法路线图</title>
-<meta name="description" content="面向 EDA（芯片设计自动化）的数据结构与算法学习路线：每一站写明要点、在 EDA 里的用途，并附力扣题目。">
+<meta name="description" content="面向 EDA（芯片设计自动化）的数据结构与算法学习路线：每一站写明要点、在 EDA 里的用途，并附练习题。">
 <style>
 :root{
   --bg:#f5f6f8; --ink:#111827; --text:#1f2937; --sub:#4b5563; --mute:#6b7280; --faint:#9ca3af;
@@ -94,6 +94,7 @@ svg.edges{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible
 .region .node{align-self:center}
 .region.gg .items{flex-direction:column;align-items:center;gap:26px}
 .region.gg .r2{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.region.gg .r2 .node{min-width:136px}
 
 /* 站点页 */
 .sp-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
@@ -443,6 +444,24 @@ const MODS = {
       [785, '判断二分图', 'is-graph-bipartite', 2, false, ''],
       [886, '可能的二分法', 'possible-bipartition', 2, false, '']
     ] },
+  flow: { short: '网络流与匹配', title: '网络流与二分图匹配',
+    points: [
+      '最大流：每条边有容量，求从源点到汇点最多能流过去多少。做法是反复找增广路、沿路推流，同时加反向边，让推过去的流可以退回来重新分配。',
+      'Dinic 是最常用的写法：先用 BFS 给点分层，再用 DFS 沿着层一次推多条路。',
+      '最大流等于最小割：最少切断多少容量，能把源点和汇点分开。',
+      '二分图最大匹配是最大流的特例，也可以直接用匈牙利算法（不断找增广路）。给每条边再加上单价，就是最小费用流。'
+    ],
+    eda: [
+      '电路划分：用最小割把电路分成两半，让被切断的线网最少，同时两边的大小要平衡。',
+      '详细布局和合法化：把一批单元分配到一批空位上，是带权二分图匹配或最小费用流。DREAMPlace 详细布局里的独立集匹配就是这样做的。',
+      '布线和时序：全局布线可以写成多商品流，层分配也有用最小费用流做的；时序优化里的重定时（retiming）也能转成最小费用流。'
+    ],
+    probs: [
+      ['P3376', '网络最大流', 'https://www.luogu.com.cn/problem/P3376', 3, true, '洛谷模板题，用 Dinic 写'],
+      ['P3386', '二分图最大匹配', 'https://www.luogu.com.cn/problem/P3386', 2, true, '洛谷模板题，匈牙利算法'],
+      ['P3381', '最小费用最大流', 'https://www.luogu.com.cn/problem/P3381', 3, false, '洛谷模板题，先了解'],
+      ['LCP 04', '覆盖', 'broken-board-dominoes', 3, false, '在有坏格子的棋盘上放骨牌，二分图匹配的应用']
+    ] },
   numeric: { short: '数值优化与稀疏矩阵', title: '数值优化与稀疏矩阵',
     points: [
       '梯度下降和它的加速版（动量、Nesterov）；把离散问题“松弛”成可微的连续问题。',
@@ -473,12 +492,12 @@ const MODS = {
 
 // 路线图上显示的短名字
 const SHORT = { array: '数组·二分·排序', interval: '区间与贪心', heap: '堆', graph: '图的遍历', topo: '拓扑排序', path: '最短路',
-  mst: '并查集与 MST', bipartite: '二分图', numeric: '数值优化', gpu: 'GPU 并行' };
+  mst: '并查集与 MST', bipartite: '二分图', flow: '网络流', numeric: '数值优化', gpu: 'GPU 并行' };
 const GROUPS = {
   'g-arr':   { title: '数组技巧', items: ['prefix', 'interval'], hue: 'arr' },
   'g-basic': { title: '基本数据结构', items: ['stack', 'hash'], hue: 'basic' },
   'g-adv':   { title: '高级数据结构', items: ['bst', 'heap'], col: true, hue: 'tree' },
-  'g-graph': { title: '图 · EDA 的核心', items: ['graph', ['topo', 'path', 'mst', 'bipartite']], hue: 'graph' },
+  'g-graph': { title: '图 · EDA 的核心', items: ['graph', ['topo', 'path', 'mst', 'bipartite', 'flow']], hue: 'graph' },
   'g-pro':   { title: '进阶', items: ['numeric', 'gpu'], hue: 'pro' }
 };
 // [编号, 行, 起始列, 结束列]，共 6 列
@@ -494,11 +513,11 @@ const EDGES = [
   ['cpp', 'array'], ['cpp', 'list'],
   ['array', 'g-arr'], ['array', 'g-basic'], ['list', 'g-basic', 1], ['list', 'tree'],
   ['tree', 'g-adv'], ['tree', 'dp'], ['g-basic', 'g-graph'],
-  ['graph', 'topo'], ['graph', 'path'], ['graph', 'mst'], ['graph', 'bipartite'],
+  ['graph', 'topo'], ['graph', 'path'], ['graph', 'mst'], ['graph', 'bipartite'], ['graph', 'flow'],
   ['g-graph', 'g-pro']
 ];
 const ORDER = ['cpp', 'array', 'prefix', 'interval', 'list', 'stack', 'hash', 'tree', 'bst', 'heap', 'dp',
-  'graph', 'topo', 'path', 'mst', 'bipartite', 'numeric', 'gpu'];
+  'graph', 'topo', 'path', 'mst', 'bipartite', 'flow', 'numeric', 'gpu'];
 const HUES = { main: '79 70 229', arr: '2 132 199', basic: '124 58 237', tree: '217 119 6', graph: '5 150 105', pro: '225 29 72' };
 const PANEL_OF = {};
 Object.entries(GROUPS).forEach(([g, v]) => v.items.flat().forEach(id => { PANEL_OF[id] = g; }));
@@ -520,6 +539,7 @@ const ICONS = {
   path: '<circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="5" r="2.2"/><path d="M8.2 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.8"/>',
   mst: '<circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="12" cy="18" r="2"/><path d="M7 6h10M6.2 7.8l4.6 8.4"/>',
   bipartite: '<circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="18" cy="18" r="2"/><path d="M8 6h8M8 18h8M7.6 7.4l8.8 9.2"/>',
+  flow: '<circle cx="4" cy="12" r="2"/><circle cx="12" cy="5.5" r="2"/><circle cx="12" cy="18.5" r="2"/><circle cx="20" cy="12" r="2"/><path d="M5.6 10.7 10.4 6.8M5.6 13.3l4.8 3.9M13.6 6.8l4.8 3.9M13.6 17.2l4.8-3.9M12 7.5v9"/>',
   numeric: '<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-7"/>',
   gpu: '<rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/>'
 };
@@ -532,6 +552,7 @@ const icoHTML = id => '<span class="ico" style="--rgb:' + hue(id) + '">' + svg(I
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const fmt = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
+const purl = slug => /^https?:/.test(slug) ? slug : 'https://leetcode.cn/problems/' + slug + '/';
 const nn = id => String(ORDER.indexOf(id) + 1).padStart(2, '0');
 const PROB_BY_NO = {};
 ORDER.forEach(id => (MODS[id].probs || []).forEach(p => { PROB_BY_NO[String(p[0])] = { id, p }; }));
@@ -572,7 +593,7 @@ function renderSum() {
     '" stroke-dashoffset="' + (FIRST ? C : C * (1 - pct)).toFixed(1) + '"/></svg><b class="num">' + Math.round(pct * 100) + '%</b></div>' +
     '<div class="kv"><span>核心题</span><b class="num">' + TOTAL.coreDone + ' / ' + TOTAL.core + '</b></div>' +
     '<div class="kv"><span>全部</span><b class="num">' + TOTAL.done + ' / ' + TOTAL.all + '</b></div><span class="vsep nx"></span>' +
-    '<div class="kv nx"><span>下一题</span>' + (NEXT ? '<a href="https://leetcode.cn/problems/' + NEXT[2] + '/" target="_blank" rel="noopener">' + NEXT[0] + ' ' + esc(NEXT[1]) + ' ↗</a>' : '<b>全部完成</b>') + '</div>' +
+    '<div class="kv nx"><span>下一题</span>' + (NEXT ? '<a href="' + purl(NEXT[2]) + '" target="_blank" rel="noopener">' + NEXT[0] + ' ' + esc(NEXT[1]) + ' ↗</a>' : '<b>全部完成</b>') + '</div>' +
     '<span class="vsep"></span><button class="btn" data-refresh>' + I_REFRESH + '更新进度</button>';
   if (FIRST) setTimeout(() => { const v = $('#sum .vl'); if (v) v.style.strokeDashoffset = (C * (1 - pct)).toFixed(1); }, 350);
 }
@@ -657,7 +678,7 @@ function unhighlight() {
 function probHTML(p, i) {
   const [no, name, slug, d, core, note] = p;
   const when = DONE[String(no)];
-  return '<a class="prob' + (when ? ' done' : '') + '" href="https://leetcode.cn/problems/' + slug + '/" target="_blank" rel="noopener" style="--d:' + (0.1 + i * 0.05).toFixed(2) + 's">' +
+  return '<a class="prob' + (when ? ' done' : '') + '" href="' + purl(slug) + '" target="_blank" rel="noopener" style="--d:' + (0.1 + i * 0.05).toFixed(2) + 's">' +
     '<span class="ck">' + I_CHECK() + '</span><span class="nm"><span class="no num">' + no + '</span>' + esc(name) + (core ? '<span class="core">核心</span>' : '') + '</span>' +
     '<span class="df d' + d + '">' + DIFF[d] + I_GO + '</span>' +
     ((note || when) ? '<span class="note">' + fmt(note) + (note && when ? ' · ' : '') + (when ? '<span class="when">' + when.slice(5, 10) + ' 完成</span>' : '') + '</span>' : '') + '</a>';
